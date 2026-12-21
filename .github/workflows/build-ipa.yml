@@ -1,0 +1,27 @@
+name: Build Unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build unsigned
+        run: |
+          xcodebuild -project MultiVerse.xcodeproj -scheme MultiVerse \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          test -d build/Build/Products/Release-iphoneos/MultiVerse.app
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MultiVerse.app Payload/
+          zip -r MultiVerse-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MultiVerse-unsigned-ipa
+          path: MultiVerse-unsigned.ipa
